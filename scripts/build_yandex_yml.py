@@ -18,7 +18,7 @@ import tempfile
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, urlunsplit, parse_qs, urlencode, parse_qsl
 from xml.etree import ElementTree as ET
 
 SOURCE_URL = 'https://euro-elki.ru/tstore/yml/b38b27feaee313b3f633cdddfd130283.yml'
@@ -50,7 +50,14 @@ def load_bytes(source, default_url):
         parsed = urlsplit(source)
         if parsed.scheme != 'https' or parsed.netloc.lower() != SOURCE_HOST:
             raise FeedError('Source host differs from the trusted shop')
-        request = Request(source, headers={'User-Agent': 'EuroElkiFeed/1.0', 'Accept': 'application/xml,text/xml,*/*'})
+        # A CDN has served an old YML for the bare Tilda URL even after a
+        # fresh export existed. Use a unique query for each source fetch.
+        if parsed.path == urlsplit(SOURCE_URL).path:
+            query = parse_qsl(parsed.query, keep_blank_values=True)
+            query.append(('feed_check', str(time.time_ns())))
+            source = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment))
+        request = Request(source, headers={'User-Agent': 'EuroElkiFeed/1.0', 'Accept': 'application/xml,text/xml,*/*',
+                                           'Cache-Control': 'no-cache', 'Pragma': 'no-cache'})
         for attempt in range(4):
             try:
                 with urlopen(request, timeout=35) as resp:
