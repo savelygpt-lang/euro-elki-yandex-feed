@@ -2,7 +2,7 @@
 
 Отдельный публичный репозиторий только для товарного XML-фида, без ABC Connect.
 
-Раз в три часа GitHub Actions:
+GitHub Actions запланирован каждый час; фактическое время зависит от GitHub:
 1. Скачивает стандартный YML Tilda и sitemap-store.xml.
 2. Selects the exact tree height and all distinct accessory/bundle editions.
 3. Проверяет адреса, цены, изображения, типы и число товаров.
