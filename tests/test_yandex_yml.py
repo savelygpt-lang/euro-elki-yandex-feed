@@ -140,6 +140,18 @@ class YandexYMLTests(unittest.TestCase):
             self.assertEqual(call.call_count,2)
             sleep.assert_called_once_with(3)
 
+    def test_tilda_fetch_bypasses_cached_bare_url(self):
+        response=MagicMock()
+        response.__enter__.return_value=response
+        response.geturl.return_value=feed.SOURCE_URL
+        response.status=200
+        response.read.return_value=b'<xml/>'
+        with patch.object(feed,'urlopen',return_value=response) as call:
+            feed.load_bytes(None,feed.SOURCE_URL)
+            request=call.call_args.args[0]
+            self.assertRegex(request.full_url, r'\?feed_check=\d+$')
+            self.assertEqual(request.get_header('Cache-control'), 'no-cache')
+
     def test_source_permanent_error_is_not_retried(self):
         error=feed.HTTPError(feed.SOURCE_URL,404,'Not Found',None,None)
         with patch.object(feed,'urlopen',side_effect=error) as call, patch.object(feed.time,'sleep') as sleep:
